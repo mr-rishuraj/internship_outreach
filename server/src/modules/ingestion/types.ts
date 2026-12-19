@@ -48,6 +48,8 @@ export interface IngestionFilterConfig {
   allowUnknownSize: boolean
   /** If true, keep only internships; if false, also allow 0–2 yr early-career / new-grad roles. */
   internshipsOnly: boolean
+  /** When true, only internships and roles that say junior / new grad / entry level are kept. Default false: all non-senior software, data and ML roles are kept, with their level left unstated. */
+  earlyCareerOnly: boolean
   /** Reference year for deterministic testing (defaults to current calendar year). */
   referenceYear: number
 }
@@ -58,6 +60,7 @@ export const DEFAULT_FILTER_CONFIG: IngestionFilterConfig = {
   maxTeamSize: 250,
   allowUnknownSize: true,
   internshipsOnly: false,
+  earlyCareerOnly: false,
   referenceYear: new Date().getFullYear(),
 }
 

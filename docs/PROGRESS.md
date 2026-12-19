@@ -458,3 +458,10 @@ Status: BUILT, dry run verified; not yet saved to the database by a real run.
 - The watchlist board names are not verified (the guide asks for this).
 - Ashby's endpoint shape is unverified.
 - Role filter is strict: 1 role from 189 companies. Decide the rules.
+
+### Fixes after the first dry run
+- Role filter: now keeps all non-senior software, data and ML roles by default. The strict "junior / new grad / internship only" rule is an option (`earlyCareerOnly`). Sales, management and 4+ year roles are still dropped.
+- Neon's job board is on Ashby (`neon`), not Greenhouse. The Greenhouse token returned 404.
+- Companies found through the YC mirror: the job-board name is now tried on Ashby, then Greenhouse, then Lever. Before, only Ashby was tried.
+- Dry run after the fixes (YC source): 190 roles fetched from 13 boards, 158 companies passed the startup filter, 74 roles passed the role filter.
+- Still open: the YC data comes from a community mirror (`yc-oss.github.io`). Check its terms. Many of the 74 roles are mid-level, so use `earlyCareerOnly` if you want only entry-level roles.

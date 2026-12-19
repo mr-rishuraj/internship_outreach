@@ -11,6 +11,7 @@ export const runIngestionSchema = z
     maxTeamSize: z.number().int().min(5).max(1000).default(250),
     allowUnknownSize: z.boolean().default(true),
     internshipsOnly: z.boolean().default(false),
+    earlyCareerOnly: z.boolean().default(false),
   })
   .refine((v) => v.maxTeamSize >= v.minTeamSize, {
     path: ['maxTeamSize'],

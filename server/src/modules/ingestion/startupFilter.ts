@@ -116,7 +116,7 @@ export function evaluateRole(
     candidate.experienceMinYears === 0 ||
     candidate.experienceMinYears === 1
 
-  if (!isEarlyCareer) {
+  if (!isEarlyCareer && config.earlyCareerOnly) {
     return { ok: false, reason: 'No internship or early-career signal found.' }
   }
 

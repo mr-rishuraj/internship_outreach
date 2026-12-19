@@ -95,3 +95,31 @@ describe('evaluateRole', () => {
     ])
   })
 })
+
+describe('role level rules', () => {
+  const candidate = (title: string, description = 'Build product features with TypeScript and PostgreSQL.') => ({
+    externalId: title,
+    startup: { name: 'Acme', websiteUrl: null, industry: '', description: '', stage: 'SEED' as const, location: '', foundedYear: 2023, batch: null, teamSize: 40 },
+    title,
+    description,
+    location: 'Remote',
+    applyUrl: 'https://example.com/apply',
+    sourceUrl: 'https://example.com/jobs',
+  })
+
+  it('keeps a software engineer role that does not say junior (default, open mode)', () => {
+    expect(evaluateRole(candidate('Support Engineer (EMEA)'), config2026).ok).toBe(true)
+  })
+
+  it('drops that same role in early-career-only mode', () => {
+    const strict = { ...config2026, earlyCareerOnly: true }
+    expect(evaluateRole(candidate('Support Engineer (EMEA)'), strict).ok).toBe(false)
+    expect(evaluateRole(candidate('Junior Backend Engineer'), strict).ok).toBe(true)
+  })
+
+  it('still drops sales and management roles, and roles asking for 4+ years', () => {
+    expect(evaluateRole(candidate('Account Executive'), config2026).ok).toBe(false)
+    expect(evaluateRole(candidate('Engineering Manager'), config2026).ok).toBe(false)
+    expect(evaluateRole(candidate('Backend Engineer', 'Requires 5+ years of experience with distributed systems.'), config2026).ok).toBe(false)
+  })
+})

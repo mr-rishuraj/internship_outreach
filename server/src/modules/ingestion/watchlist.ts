@@ -90,8 +90,8 @@ export const STARTUP_WATCHLIST: WatchlistEntry[] = [
     },
   },
   {
-    ats: 'greenhouse',
-    boardToken: 'neondatabase',
+    ats: 'ashby',
+    boardToken: 'neon',
     startup: {
       name: 'Neon',
       websiteUrl: 'https://neon.tech',

@@ -44,6 +44,7 @@ export function createIngestionService(deps: {
         maxTeamSize: input.maxTeamSize,
         allowUnknownSize: input.allowUnknownSize,
         internshipsOnly: input.internshipsOnly,
+        earlyCareerOnly: input.earlyCareerOnly,
         referenceYear: new Date().getFullYear(),
       }
 

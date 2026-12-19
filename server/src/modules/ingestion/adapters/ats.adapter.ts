@@ -1,6 +1,6 @@
 import { extractSkills, inferRemoteType, inferRoleType } from '../startupFilter.js'
 import type { IngestionFilterConfig, JobAdapter, RawJobCandidate, StartupMeta } from '../types.js'
-import { discoverGoldilocksYcStartups, STARTUP_WATCHLIST, type AtsProvider, type WatchlistEntry } from '../watchlist.js'
+import { discoverGoldilocksYcStartups, STARTUP_WATCHLIST, type AtsProvider } from '../watchlist.js'
 
 function stripHtml(html: string): string {
   return html
@@ -152,6 +152,15 @@ function slugFromStartup(startup: StartupMeta): string | null {
   return clean.length >= 2 ? clean : null
 }
 
+/** Tries Ashby, then Greenhouse, then Lever with the same board name. Returns the first that has roles. */
+async function fetchFirstBoard(slug: string, startup: StartupMeta): Promise<RawJobCandidate[]> {
+  for (const provider of ['ashby', 'greenhouse', 'lever'] as const) {
+    const roles = await fetchForBoard(provider, slug, startup)
+    if (roles.length > 0) return roles
+  }
+  return []
+}
+
 /** Runs async tasks with a fixed concurrency cap to be polite to public APIs. */
 async function mapConcurrent<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = []
@@ -179,25 +188,26 @@ export function createYcAtsAdapter(options: { includeYcDiscovery?: boolean; ycDi
       'Uses public official JSON job-board APIs (Greenhouse, Lever, Ashby) and community YC OSS metadata. Read-only, rate-limited.',
 
     async fetchCandidates(config: IngestionFilterConfig): Promise<RawJobCandidate[]> {
-      const entries: WatchlistEntry[] = [...STARTUP_WATCHLIST]
-      const seenNames = new Set(entries.map((e) => e.startup.name.toLowerCase()))
+      const seenNames = new Set(STARTUP_WATCHLIST.map((e) => e.startup.name.toLowerCase()))
+      const discovered: Array<{ slug: string; startup: StartupMeta }> = []
 
       if (includeYcDiscovery) {
-        const discovered = await discoverGoldilocksYcStartups(config, ycDiscoveryLimit)
-        for (const startup of discovered) {
+        for (const startup of await discoverGoldilocksYcStartups(config, ycDiscoveryLimit)) {
           if (seenNames.has(startup.name.toLowerCase())) continue
           const slug = slugFromStartup(startup)
           if (!slug) continue
           seenNames.add(startup.name.toLowerCase())
-          // Ashby is the dominant ATS among 2021-2026 YC startups; check Ashby first.
-          entries.push({ ats: 'ashby', boardToken: slug, startup })
+          discovered.push({ slug, startup })
         }
       }
 
-      const batches = await mapConcurrent(entries, 5, (entry) =>
+      // Curated watchlist: each entry names its ATS and board token.
+      const watched = await mapConcurrent(STARTUP_WATCHLIST, 5, (entry) =>
         fetchForBoard(entry.ats, entry.boardToken, entry.startup),
       )
-      return batches.flat()
+      // Discovered companies: the board name is a guess from the website, so try each ATS in turn.
+      const guessed = await mapConcurrent(discovered, 5, (item) => fetchFirstBoard(item.slug, item.startup))
+      return [...watched.flat(), ...guessed.flat()]
     },
   }
 }
