@@ -41,7 +41,7 @@ export const envSchema = z.object({
   // Gemini (AI resume extraction). Optional: without a key, uploads still work and
   // the extraction step is skipped, so the sections are filled in by hand.
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
 })
 
 export type Env = z.infer<typeof envSchema>
