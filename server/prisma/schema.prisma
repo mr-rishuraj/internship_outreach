@@ -1,0 +1,12 @@
+// Prisma schema. Models are added per stage:
+//   Session 2.2 adds User and Session.
+// Migrations are created with `npm run db:migrate` (never edit an applied migration).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
