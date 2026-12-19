@@ -438,3 +438,23 @@ Status: DONE, with two review items that were your part in the plan.
 ### Still required for the stage
 - Browser check of Jobs, the CSV import, bookmarks and the match panel.
 - Stage 2 is complete once that check passes. Then the mock folder can be removed from the jobs and companies features (pipeline, dashboard and outreach still use it until Stages 3–4).
+
+## Startup ingestion (from docs/STARTUP_INGESTION_GUIDE.md)
+
+Status: BUILT, dry run verified; not yet saved to the database by a real run.
+
+### Done
+- Adapters: YC directory mirror + public ATS boards (Greenhouse, Lever, Ashby) and Hacker News "Who is hiring?" (official Algolia API). LinkedIn is not used.
+- Startup filter (age, team size, funding stage) and role filter, both with tests (127 server tests pass).
+- Endpoints (signed-in only): `GET /ingestion/sources`, `GET /ingestion/runs`, `POST /ingestion/run` (with `dryRun`).
+- Jobs page: "Sync startups" card.
+
+### Verified
+- Server checks and client build, lint and tests pass.
+- Live dry run: YC-ATS fetched 189 roles, 157 passed the startup filter, 1 passed the role filter. HN fetched 136 comments, 4 passed the role filter.
+
+### Review items
+- The YC data comes from `yc-oss.github.io`, a community mirror, not from YC. Check its terms before relying on it.
+- The watchlist board names are not verified (the guide asks for this).
+- Ashby's endpoint shape is unverified.
+- Role filter is strict: 1 role from 189 companies. Decide the rules.

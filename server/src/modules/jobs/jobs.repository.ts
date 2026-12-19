@@ -106,23 +106,105 @@ export function createJobsRepository(db: PrismaClient) {
       }
     },
 
-    /** Finds a company of this user by normalised name, or creates it. */
-    async ensureCompany(userId: string, name: string, normalizedName: string): Promise<string> {
-      const existing = await db.company.findFirst({ where: { userId, normalizedName }, select: { id: true } })
-      if (existing) return existing.id
+    /**
+     * Finds a company of this user by normalised name (or websiteDomain), or creates it.
+     * Optional metadata is stored on creation and only fills blank fields on existing rows.
+     */
+    async ensureCompany(
+      userId: string,
+      name: string,
+      normalizedName: string,
+      meta?: {
+        websiteUrl?: string | null
+        websiteDomain?: string | null
+        industry?: string
+        description?: string
+        stage?: Prisma.CompanyUncheckedCreateInput['stage']
+        location?: string
+        careersUrl?: string | null
+      },
+    ): Promise<string> {
+      const domain = meta?.websiteDomain ?? null
+      const existing = await db.company.findFirst({
+        where: {
+          userId,
+          OR: [{ normalizedName }, ...(domain ? [{ websiteDomain: domain }] : [])],
+        },
+        select: {
+          id: true,
+          websiteUrl: true,
+          industry: true,
+          description: true,
+          stage: true,
+          location: true,
+          careersUrl: true,
+        },
+      })
+      if (existing) {
+        if (meta) {
+          const patch: Prisma.CompanyUncheckedUpdateInput = {}
+          if (!existing.websiteUrl && meta.websiteUrl) {
+            patch.websiteUrl = meta.websiteUrl
+            patch.websiteDomain = domain
+          }
+          if (!existing.industry && meta.industry) patch.industry = meta.industry.slice(0, 80)
+          if (!existing.description && meta.description) patch.description = meta.description.slice(0, 2000)
+          if (existing.stage === 'OTHER' && meta.stage && meta.stage !== 'OTHER') patch.stage = meta.stage
+          if (!existing.location && meta.location) patch.location = meta.location.slice(0, 120)
+          if (!existing.careersUrl && meta.careersUrl) patch.careersUrl = meta.careersUrl.slice(0, 300)
+          if (Object.keys(patch).length > 0) {
+            await db.company.update({ where: { id: existing.id }, data: patch })
+          }
+        }
+        return existing.id
+      }
       try {
-        const created = await db.company.create({ data: { userId, name, normalizedName }, select: { id: true } })
+        const created = await db.company.create({
+          data: {
+            userId,
+            name: name.slice(0, 120),
+            normalizedName,
+            websiteUrl: meta?.websiteUrl?.slice(0, 300) ?? null,
+            websiteDomain: domain,
+            industry: (meta?.industry ?? '').slice(0, 80),
+            description: (meta?.description ?? '').slice(0, 2000),
+            stage: meta?.stage ?? 'OTHER',
+            location: (meta?.location ?? '').slice(0, 120),
+            careersUrl: meta?.careersUrl?.slice(0, 300) ?? null,
+          },
+          select: { id: true },
+        })
         return created.id
       } catch (error) {
         // Another request created it a moment ago: use that one.
-        const again = await db.company.findFirst({ where: { userId, normalizedName }, select: { id: true } })
+        const again = await db.company.findFirst({
+          where: { userId, OR: [{ normalizedName }, ...(domain ? [{ websiteDomain: domain }] : [])] },
+          select: { id: true },
+        })
         if (again) return again.id
         throw error
       }
     },
 
-    async ensureSource(name: string, kind: 'MANUAL' | 'CSV'): Promise<string> {
-      const source = await db.jobSource.upsert({ where: { name }, create: { name, kind }, update: {}, select: { id: true } })
+    async ensureSource(
+      name: string,
+      kind: 'MANUAL' | 'CSV' | 'API_ADAPTER' | 'CAREERS_PAGE',
+      meta?: { baseUrl?: string | null; termsNote?: string },
+    ): Promise<string> {
+      const source = await db.jobSource.upsert({
+        where: { name },
+        create: {
+          name,
+          kind,
+          baseUrl: meta?.baseUrl ?? null,
+          termsNote: meta?.termsNote ?? '',
+        },
+        update: {
+          ...(meta?.baseUrl !== undefined ? { baseUrl: meta.baseUrl } : {}),
+          ...(meta?.termsNote ? { termsNote: meta.termsNote } : {}),
+        },
+        select: { id: true },
+      })
       return source.id
     },
   }

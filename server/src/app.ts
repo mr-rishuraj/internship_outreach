@@ -49,7 +49,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(
     '/api/v1',
     originCheck(deps.env.FRONTEND_ORIGIN),
-    createApiRouter({ auth, db: deps.db, env: deps.env, extractor }),
+    createApiRouter({ auth, db: deps.db, env: deps.env, extractor, logger: deps.logger }),
   )
 
   app.use(notFound)
