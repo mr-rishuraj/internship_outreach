@@ -8,7 +8,7 @@ Overview of every session. Detailed reports are appended below the table after e
 | 1.2 | Application shell and routing | DONE (browser check pending) |
 | 1.3 | Core pages with placeholder data | DONE (browser check pending) |
 | 1.4 | Outreach, pipeline, dashboard, resumes, profile, settings UI | DONE (browser check pending) |
-| 2.1 | Server foundation | Not started |
+| 2.1 | Server foundation | DONE |
 | 2.2 | Authentication | Not started |
 | 2.3 | Profile and resumes | Not started |
 | 2.4 | Companies and contacts | Not started |
@@ -210,3 +210,57 @@ Status: DONE (build, lint and 19 unit tests pass; browser check pending). This c
 
 ### Questions / decisions needed
 - Confirm the palette and typography are acceptable before Stage 2 starts (they can be changed later).
+
+## Session 2.1 — Server foundation
+
+Status: DONE (16 server tests, type check, lint, build and a live server check all pass)
+
+### Done
+- `server/` package: Express 5, TypeScript (strict, NodeNext), Vitest, Supertest, pino, helmet, Zod, Prisma 7.
+- Environment config (`server/src/config/env.ts`): validated at startup. A missing or invalid setting stops the server and names the setting, for example `DATABASE_URL: Invalid input`.
+- Error handling: `AppError` classes in `server/src/utils/errors.ts` (validation, unauthorised, forbidden, not found, conflict, external service). `errorHandler` turns them into the error envelope. Unexpected errors return a generic 500 and never leak the message or stack.
+- Response envelope: `{ data, meta: { requestId } }` for success, `{ error: { code, message, details?, requestId } }` for errors (`server/src/utils/http.ts`).
+- Request IDs (`X-Request-Id`) on every response and in every log line.
+- Structured request logging (one line per request). Cookies and authorisation headers are redacted.
+- Input validation middleware (`server/src/middleware/validate.ts`) for body, query and params, with one detail per problem.
+- `GET /api/v1/health` (module under `server/src/modules/health/`, following the controller → service split).
+- helmet security headers; JSON body limit of 100 KB; `X-Powered-By` removed.
+- Graceful shutdown on SIGINT and SIGTERM (`server/src/server.ts`).
+- Prisma 7 configured (`server/prisma/schema.prisma`, `server/prisma.config.ts`). The database connection works.
+- Vite dev server now proxies `/api` to the Express server on port 4000 (`client/vite.config.ts`).
+- Root `.gitignore` added: `node_modules`, `dist`, `.env` (only `.env.example` is tracked).
+
+### Bug found and fixed in this session
+- The request log recorded `path: "/"` for routed requests, because Express strips the mount prefix from `req.path`. Fixed by logging `req.originalUrl`. A test now guards it.
+
+### Verified
+- `npx vitest run`: 16 tests pass (health envelope, request IDs, security headers, 404, invalid JSON, body size limit, validation details, log path, error handler, env config).
+- `npx tsc --noEmit` and the build pass. `npx oxlint` is clean.
+- Live run: `GET /api/v1/health` returns 200 with the envelope; a malformed body returns `INVALID_JSON`; the server started with a missing `DATABASE_URL` refuses to start.
+- `npx prisma validate` passes. `npx prisma migrate status` connects to `internship_dev`.
+
+### Not done in this session (by plan)
+- No Prisma migration yet. The first real table (User and Session) comes in Session 2.2, so an empty migration would only add noise.
+- The Prisma client is not wired into the app yet. It comes with the first model.
+- No database health check in `/health`. It can be added in 5.2 with the other hardening.
+
+### Still required in this session
+- Nothing.
+
+### Still required for the stage
+- 2.2: Google sign-in, sessions, first migration, route guard on the frontend.
+
+### Your action items
+- Run the server locally: `cd server && npm run dev`, then open `http://localhost:4000/api/v1/health`. Also run `cd client && npm run dev` and check that `http://localhost:5173/api/v1/health` returns the same JSON through the proxy.
+- Local setup note: the database URL in `server/.env` uses your local macOS user (`rishu`) and the database `internship_dev`, which I created. If your local setup differs, change `DATABASE_URL` there, not in committed files.
+
+### Code to read
+- `server/src/app.ts`: the middleware order. Order matters; read the comment at the top.
+- `server/src/middleware/errorHandler.ts`: how errors become responses, and why unexpected ones are hidden.
+- `server/src/utils/errors.ts`: the error classes. Session 2.2 uses `UnauthorizedError`.
+- `server/src/middleware/validate.ts`: why query and params go into `res.locals`, not `req`.
+- `server/src/config/env.ts`: startup configuration with Zod.
+- `server/src/server.ts`: graceful shutdown.
+
+### Questions / decisions needed
+- None blocking. Stage 2.2 needs the Google OAuth client ID and secret in `server/.env` (never pasted in chat).
