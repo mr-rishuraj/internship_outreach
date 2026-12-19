@@ -131,11 +131,15 @@ export interface ResumeProject {
   url: string
 }
 
+export type ResumeParseStatus = 'PENDING' | 'PARSED' | 'FAILED' | 'SKIPPED'
+
 export interface Resume {
   id: string
   label: string
   fileName: string
   isPrimary: boolean
+  parseStatus: ResumeParseStatus
+  parseError: string | null
   skills: string[]
   projects: ResumeProject[]
   updatedAt: string

@@ -34,6 +34,14 @@ export const envSchema = z.object({
 
   /** Only these Google accounts may sign in. Comma-separated. */
   ALLOWED_EMAILS: emailList,
+
+  /** Where uploaded resume PDFs are kept in development. Relative to the server folder. */
+  UPLOAD_DIR: z.string().default('uploads'),
+
+  // Gemini (AI resume extraction). Optional: without a key, uploads still work and
+  // the extraction step is skipped, so the sections are filled in by hand.
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
 })
 
 export type Env = z.infer<typeof envSchema>

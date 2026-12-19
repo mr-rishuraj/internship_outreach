@@ -1,47 +1,68 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MOCK_RESUMES } from '../../mock/pipeline'
-import { delay } from '../../mock/delay'
+import { apiRequest } from '../../lib/api'
 import type { Resume } from '../../types/domain'
 
-// PLACEHOLDER API (docs/API.md §6). Stage 2.3 replaces these with real requests.
+// Resumes (docs/API.md §6). Every call goes to /api/v1/resumes.
 
 export const resumeKeys = { all: ['resumes'] as const }
 
-export async function fetchResumes(): Promise<Resume[]> {
-  await delay()
-  return MOCK_RESUMES.map((resume) => ({ ...resume, skills: [...resume.skills], projects: [...resume.projects] }))
+export function fetchResumes(): Promise<Resume[]> {
+  return apiRequest<Resume[]>('/api/v1/resumes')
 }
 
+/** Saves the editable parts of a resume. Lists are sent whole and replace the saved list. */
 export async function saveResume(resume: Resume): Promise<void> {
-  await delay(300)
-  const index = MOCK_RESUMES.findIndex((item) => item.id === resume.id)
-  if (index === -1) throw new Error(`Resume ${resume.id} not found`)
-  MOCK_RESUMES[index] = { ...resume, updatedAt: new Date().toISOString() }
+  await apiRequest<Resume>(`/api/v1/resumes/${resume.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ label: resume.label, skills: resume.skills, projects: resume.projects }),
+  })
 }
 
 export async function setPrimaryResume(id: string): Promise<void> {
-  await delay(200)
-  MOCK_RESUMES.forEach((resume) => {
-    resume.isPrimary = resume.id === id
-  })
+  await apiRequest<Resume>(`/api/v1/resumes/${id}/primary`, { method: 'POST' })
+}
+
+export async function uploadResume(input: { file: File; label: string }): Promise<Resume> {
+  const form = new FormData()
+  form.append('file', input.file)
+  form.append('label', input.label)
+  return apiRequest<Resume>('/api/v1/resumes', { method: 'POST', body: form })
+}
+
+export async function deleteResume(id: string): Promise<void> {
+  await apiRequest<{ deleted: true }>(`/api/v1/resumes/${id}`, { method: 'DELETE' })
+}
+
+/** Where the browser opens the PDF. Same origin, so the session cookie is sent. */
+export function resumeFileUrl(id: string): string {
+  return `/api/v1/resumes/${id}/file`
 }
 
 export function useResumes() {
   return useQuery({ queryKey: resumeKeys.all, queryFn: fetchResumes })
 }
 
-export function useSaveResume() {
+function useInvalidateResumes() {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: saveResume,
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: resumeKeys.all }),
-  })
+  return () => void queryClient.invalidateQueries({ queryKey: resumeKeys.all })
+}
+
+export function useSaveResume() {
+  const invalidate = useInvalidateResumes()
+  return useMutation({ mutationFn: saveResume, onSettled: invalidate })
 }
 
 export function useSetPrimaryResume() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: setPrimaryResume,
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: resumeKeys.all }),
-  })
+  const invalidate = useInvalidateResumes()
+  return useMutation({ mutationFn: setPrimaryResume, onSettled: invalidate })
+}
+
+export function useUploadResume() {
+  const invalidate = useInvalidateResumes()
+  return useMutation({ mutationFn: uploadResume, onSettled: invalidate })
+}
+
+export function useDeleteResume() {
+  const invalidate = useInvalidateResumes()
+  return useMutation({ mutationFn: deleteResume, onSettled: invalidate })
 }

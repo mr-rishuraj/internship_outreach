@@ -1,13 +1,28 @@
 import { Router } from 'express'
 import { healthRouter } from '../modules/health/health.routes.js'
 import type { AuthModule } from '../modules/auth/auth.module.js'
+import type { PrismaClient } from '../generated/prisma/client.js'
+import type { Env } from '../config/env.js'
+import type { ResumeExtractor } from '../integrations/gemini/resumeExtractor.js'
+import { createProfileRouter } from '../modules/profile/profile.module.js'
+import { createResumesRouter } from '../modules/resumes/resumes.module.js'
 
 /**
  * All API routes, mounted under /api/v1 by app.ts. Add each new module here.
  */
-export function createApiRouter(modules: { auth: AuthModule }): Router {
+export function createApiRouter(deps: {
+  auth: AuthModule
+  db: PrismaClient
+  env: Env
+  extractor: ResumeExtractor | null
+}): Router {
   const router = Router()
   router.use('/health', healthRouter)
-  router.use('/auth', modules.auth.router)
+  router.use('/auth', deps.auth.router)
+  router.use('/profile', createProfileRouter({ db: deps.db, auth: deps.auth }))
+  router.use(
+    '/resumes',
+    createResumesRouter({ db: deps.db, auth: deps.auth, uploadDir: deps.env.UPLOAD_DIR, extractor: deps.extractor }),
+  )
   return router
 }
