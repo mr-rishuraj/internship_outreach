@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { AppShell } from './AppShell'
+import { RequireAuth } from './RequireAuth'
 import { LoginPage } from '../pages/LoginPage'
 import { DesignPage } from '../pages/DesignPage'
 import { DashboardPage } from '../pages/dashboard/DashboardPage'
@@ -18,14 +19,18 @@ import { JobsPage } from '../pages/jobs/JobsPage'
  * All routes. Pages inside AppShell get the sidebar and top bar.
  * Login and the design page are outside the shell.
  *
- * Route guard (redirect to /login when signed out) is added in Session 2.2.
+ * Pages inside AppShell require a signed-in user (RequireAuth).
  */
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage />, errorElement: <RouteErrorPage /> },
   { path: '/design', element: <DesignPage />, errorElement: <RouteErrorPage /> },
   {
     path: '/',
-    element: <AppShell />,
+    element: (
+      <RequireAuth>
+        <AppShell />
+      </RequireAuth>
+    ),
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <DashboardPage /> },

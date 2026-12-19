@@ -13,3 +13,6 @@ coverage/
 .DS_Store
 .vscode/
 .idea/
+
+# Generated Prisma client (rebuilt by `npm install` via postinstall)
+server/src/generated/
