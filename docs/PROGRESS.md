@@ -1,6 +1,6 @@
 # Progress Log
 
-Overview of every session. Detailed reports are appended below the table after each session. Plan: see `docs/STAGES.md`.
+Overview of every session. Detailed reports are appended below the table after each session. Plan: see `docs/STAGES.md`. **Current status in one place: `docs/STATUS.md`.**
 
 | Session | Name | Status |
 |---|---|---|
@@ -13,6 +13,7 @@ Overview of every session. Detailed reports are appended below the table after e
 | 2.3 | Profile and resumes | DONE in code (AI extraction waits for a Gemini key; Supabase storage deferred) |
 | 2.4 | Companies and contacts | DONE (open roles still placeholder until 2.5) |
 | 2.5 | Jobs, bookmarks, CSV import, matching | DONE (experience rule and hand-labelled check still to review) |
+| 2.6 | Startup job discovery (from the ingestion guide) | BUILT, dry run verified, not saved yet, not merged |
 | 3.1 | Gmail connection | Not started |
 | 3.2 | Templates and AI draft generation | Not started |
 | 3.3 | Sending email | Not started |
