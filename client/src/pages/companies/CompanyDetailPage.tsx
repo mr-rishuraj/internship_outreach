@@ -2,7 +2,8 @@ import { Link, useParams } from 'react-router'
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Skeleton } from '../../components/ui'
 import { Icon } from '../../components/icons/Icon'
 import { JobCard } from '../../features/jobs/JobCard'
-import { useCompany, useCompanyContacts, useCompanyJobs, useCompanyNotes } from '../../features/companies/api'
+import { useCompany, useCompanyContacts, useCompanyJobs, useCompanyNotes, useDeleteNote, useSetPrimaryContact } from '../../features/companies/api'
+import { ContactForm, NoteForm } from '../../features/companies/CompanyForms'
 import { formatDate, stageLabel } from '../../utils/format'
 
 export function CompanyDetailPage() {
@@ -11,6 +12,8 @@ export function CompanyDetailPage() {
   const contacts = useCompanyContacts(companyId)
   const notes = useCompanyNotes(companyId)
   const jobs = useCompanyJobs(companyId)
+  const setPrimary = useSetPrimaryContact(companyId)
+  const deleteNote = useDeleteNote(companyId)
 
   if (company.isPending) {
     return (
@@ -112,12 +115,25 @@ export function CompanyDetailPage() {
                         </a>
                       ) : null}
                       {contact.notes ? <p className="text-sm text-text-subtle">{contact.notes}</p> : null}
+                      {!contact.isPrimary ? (
+                        <button
+                          type="button"
+                          onClick={() => setPrimary.mutate(contact.id)}
+                          disabled={setPrimary.isPending}
+                          className="w-fit text-xs text-text-muted underline hover:text-text"
+                        >
+                          Make primary
+                        </button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p className="text-sm text-text-muted">No contacts yet.</p>
               )}
+              <div className="border-t border-border pt-4">
+                <ContactForm companyId={companyId} />
+              </div>
             </CardBody>
           </Card>
 
@@ -133,15 +149,26 @@ export function CompanyDetailPage() {
                   {notes.data.map((note) => (
                     <li key={note.id} className="flex flex-col gap-1 border-l-2 border-border pl-3">
                       <p className="text-sm">{note.body}</p>
-                      <time className="text-xs text-text-subtle" dateTime={note.createdAt}>
-                        {formatDate(note.createdAt)}
-                      </time>
+                      <div className="flex items-center gap-3 text-xs text-text-subtle">
+                        <time dateTime={note.createdAt}>{formatDate(note.createdAt)}</time>
+                        <button
+                          type="button"
+                          onClick={() => deleteNote.mutate(note.id)}
+                          disabled={deleteNote.isPending}
+                          className="underline hover:text-danger"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p className="text-sm text-text-muted">No notes yet.</p>
               )}
+              <div className="border-t border-border pt-4">
+                <NoteForm companyId={companyId} contacts={(contacts.data ?? []).map((c) => ({ id: c.id, fullName: c.fullName }))} />
+              </div>
             </CardBody>
           </Card>
         </aside>

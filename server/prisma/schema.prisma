@@ -25,6 +25,9 @@ model User {
   sessions Session[]
   profile  Profile?
   resumes  Resume[]
+  companies Company[]
+  contacts  Contact[]
+  notes     Note[]
 }
 
 /// A signed-in browser. Only a SHA-256 hash of the cookie token is stored.
@@ -126,4 +129,78 @@ model ResumeProject {
   resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
 
   @@index([resumeId])
+}
+
+enum CompanyStage {
+  IDEA
+  PRE_SEED
+  SEED
+  SERIES_A_PLUS
+  GROWTH
+  PUBLIC
+  OTHER
+}
+
+/// A company you are looking at. Owned by one user.
+model Company {
+  id              String       @id @default(uuid()) @db.Uuid
+  userId          String       @db.Uuid
+  name            String
+  /// Lower-cased name without legal suffixes ("Acme Pvt. Ltd." -> "acme"). Used for duplicate checks.
+  normalizedName  String
+  websiteUrl      String?
+  /// Host from the website, without "www." ("https://www.acme.io/x" -> "acme.io").
+  websiteDomain   String?
+  industry        String       @default("")
+  description     String       @default("")
+  stage           CompanyStage @default(OTHER)
+  location        String       @default("")
+  careersUrl      String?
+  linkedinUrl     String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contacts Contact[]
+  notes    Note[]
+
+  // Partial unique index on websiteDomain (where not null) is added in the migration.
+  @@unique([userId, normalizedName])
+  @@index([userId, name])
+}
+
+model Contact {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  userId      String   @db.Uuid
+  fullName    String
+  title       String   @default("")
+  linkedinUrl String?
+  email       String?
+  /// At most one primary contact per company. Enforced by a partial unique index in the migration.
+  isPrimary   Boolean  @default(false)
+  notes       String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notesAbout Note[]
+
+  @@index([userId, companyId])
+}
+
+model Note {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  companyId String   @db.Uuid
+  contactId String?  @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contact Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, createdAt(sort: Desc)])
 }

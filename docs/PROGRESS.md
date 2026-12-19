@@ -11,7 +11,7 @@ Overview of every session. Detailed reports are appended below the table after e
 | 2.1 | Server foundation | DONE |
 | 2.2 | Authentication | DONE in code (live Google test pending credentials) |
 | 2.3 | Profile and resumes | DONE in code (AI extraction waits for a Gemini key; Supabase storage deferred) |
-| 2.4 | Companies and contacts | Not started |
+| 2.4 | Companies and contacts | DONE (open roles still placeholder until 2.5) |
 | 2.5 | Jobs, bookmarks, CSV import, matching | Not started |
 | 3.1 | Gmail connection | Not started |
 | 3.2 | Templates and AI draft generation | Not started |
@@ -358,3 +358,41 @@ Status: PARTIAL. Backend and frontend wiring are done and verified locally. Two 
 
 ### Still required for the stage
 - 2.4 Companies and contacts (no external keys needed).
+
+## Session 2.4 — Companies and contacts
+
+Status: DONE, except open-role counts and company job lists (they wait for jobs in 2.5).
+
+### Done
+- Tables: `Company`, `Contact`, `Note`. Hand-written partial unique indexes: one company per website domain per user; one primary contact per company.
+- Duplicate check on normalised name ("Acme Inc." = "Acme") or website domain. Returns 409 `DUPLICATE_COMPANY` with the existing company's ID in `details`.
+- Endpoints: `GET/POST /companies` (search with `q`, filters `stage` and `industry`), `GET/PATCH/DELETE /companies/:id`, `GET/POST /companies/:id/contacts`, `PATCH/DELETE /contacts/:id`, `GET/POST /companies/:id/notes`, `DELETE /notes/:id`.
+- Making a contact primary clears the old one in one transaction. A race between two primaries is refused with 409.
+- Notes can point at a contact of the same company only. Deleting a contact keeps its notes.
+- Frontend: Companies and Company pages use the real API. Add-company, add-contact, make-primary, add-note and delete-note work.
+
+### Decisions
+- Deleting a company is allowed for now. Stage 3 (outbound messages) must block it, as planned in docs/API.md §15.
+- Lists are not paginated yet (fine for a personal dataset).
+- `normalizeCompanyName` is written with unit tests. It is the part you were going to write: please review `server/src/modules/companies/normalize.ts`.
+
+### Verified
+- Server: 84 tests pass, including duplicates by name and domain, race on the primary contact, ownership (another user gets 404), cascades, and note/contact rules.
+- Live server with a temporary session: duplicate 409 with existing ID; primary contact swapped; note created; invalid website 400; missing Origin 403.
+- Frontend: build, lint and 19 tests pass.
+
+### Still required in this session
+- Browser check of the Companies pages after sign-in.
+
+### Your action items
+- Review `server/src/modules/companies/normalize.ts` (your part).
+- Decide whether company deletion should be blocked when messages exist (Stage 3 will need it).
+
+### Code to read
+- `server/src/modules/companies/companies.service.ts`: duplicate rules and primary-contact rules.
+- `server/src/modules/companies/companies.repository.ts`: transactions for primary contacts.
+- `server/prisma/migrations/*companies_contacts_notes/migration.sql`: partial unique indexes.
+- `client/src/features/companies/CompanyForms.tsx`: forms and how duplicates link to the existing company.
+
+### Still required for the stage
+- 2.5 Jobs, bookmarks, CSV import, matching (no external keys needed).

@@ -1,13 +1,16 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Badge, Card, CardBody, EmptyState, Input, Skeleton } from '../../components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Input, Skeleton } from '../../components/ui'
 import { Icon } from '../../components/icons/Icon'
 import { useCompanies } from '../../features/companies/api'
+import { CompanyForm } from '../../features/companies/CompanyForms'
 import { stageLabel } from '../../utils/format'
 
 export function CompaniesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const search = searchParams.get('q') ?? ''
   const { data, isPending, isError } = useCompanies(search)
+  const [adding, setAdding] = useState(false)
 
   return (
     <div className="flex flex-col gap-6">
@@ -16,6 +19,10 @@ export function CompaniesPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Companies</h1>
           <p className="text-sm text-text-muted">Companies you are researching, including those without open roles.</p>
         </div>
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <Button variant="secondary" size="sm" onClick={() => setAdding((open) => !open)} aria-expanded={adding}>
+            {adding ? 'Close' : 'Add company'}
+          </Button>
         <div className="w-full sm:w-72">
           <Input
             type="search"
@@ -28,7 +35,19 @@ export function CompaniesPage() {
             }}
           />
         </div>
+        </div>
       </header>
+
+      {adding ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>New company</CardTitle>
+          </CardHeader>
+          <CardBody>
+            <CompanyForm onDone={() => setAdding(false)} />
+          </CardBody>
+        </Card>
+      ) : null}
 
       {isError ? (
         <EmptyState title="Could not load companies" description="Try again in a moment." />
