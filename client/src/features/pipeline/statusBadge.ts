@@ -1,7 +1,10 @@
 import type { BadgeVariant } from '../../components/ui'
+import type { PipelineStatus } from '../../types/domain'
+
+export type { PipelineStatus }
 
 /** The ten pipeline statuses from the PRD (FR-P1), in board order. */
-export const PIPELINE_STATUSES = [
+export const PIPELINE_STATUSES: readonly PipelineStatus[] = [
   'DISCOVERED',
   'SHORTLISTED',
   'CONTACT_IDENTIFIED',
@@ -12,9 +15,7 @@ export const PIPELINE_STATUSES = [
   'INTERVIEW_SCHEDULED',
   'REJECTED',
   'CLOSED',
-] as const
-
-export type PipelineStatus = (typeof PIPELINE_STATUSES)[number]
+]
 
 export const PIPELINE_STATUS_LABELS: Record<PipelineStatus, string> = {
   DISCOVERED: 'Discovered',

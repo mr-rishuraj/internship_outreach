@@ -6,8 +6,8 @@ Overview of every session. Detailed reports are appended below the table after e
 |---|---|---|
 | 1.1 | Scaffold and design system | DONE (review pending) |
 | 1.2 | Application shell and routing | DONE (browser check pending) |
-| 1.3 | Core pages with placeholder data | Not started |
-| 1.4 | Outreach, pipeline, dashboard, resumes, profile, settings UI | Not started |
+| 1.3 | Core pages with placeholder data | DONE (browser check pending) |
+| 1.4 | Outreach, pipeline, dashboard, resumes, profile, settings UI | DONE (browser check pending) |
 | 2.1 | Server foundation | Not started |
 | 2.2 | Authentication | Not started |
 | 2.3 | Profile and resumes | Not started |
@@ -112,3 +112,101 @@ Status: DONE (build and lint pass; browser check pending from you)
 
 ### Questions / decisions needed
 - None blocking.
+
+## Session 1.3 — Core pages with placeholder data
+
+Status: DONE (build, lint and 10 unit tests pass; browser check pending from you)
+
+### Done
+- Jobs list (`client/src/pages/jobs/JobsPage.tsx`): filter bar (keyword, location, work style, role, minimum stipend, skill), job cards, bookmark toggle, pagination (8 per page), loading, empty and error states.
+- Filters live in the URL query string, so a filtered view can be shared and survives reload. Changes replace history rather than stacking it.
+- Job detail (`client/src/pages/jobs/JobDetailPage.tsx`): description, skills, stipend and key facts, apply link, source link, "Last verified", disabled "Add to pipeline" (Stage 4), match-score panel placeholder (Stage 2.5).
+- Companies list (`client/src/pages/companies/CompaniesPage.tsx`): search (URL-backed), cards with stage, location, and open-role count.
+- Company detail (`client/src/pages/companies/CompanyDetailPage.tsx`): about, open roles (reuses JobCard), contacts (primary marked), notes.
+- Placeholder data in `client/src/mock/` (10 companies, 24 jobs, 7 contacts, 3 notes). Marked as temporary.
+- Placeholder API in `client/src/features/jobs/api.ts` and `client/src/features/companies/api.ts`. Same function names and shapes as docs/API.md, with a fake delay. Stage 2 replaces the bodies only.
+- Optimistic bookmark toggle (`useToggleBookmark`): flips immediately, rolls back on error, then refetches. Bookmarks are kept in localStorage via `mock/store.ts`.
+- TanStack Query installed and provided in `main.tsx` (`client/src/lib/queryClient.ts`).
+- Shared formatting in `client/src/utils/format.ts` (stipend, dates, labels).
+- `Pagination` component in `client/src/components/ui/Pagination.tsx`.
+- Vitest installed; `npm test` runs `src/**/*.test.ts`.
+
+### Verified
+- `npm run build` passes (strict TypeScript).
+- `npx oxlint` exits 0.
+- `npm test`: 10 tests pass in `client/src/features/jobs/filters.test.ts` (parse, serialise, round-trip, counting).
+- Not yet checked in a browser.
+
+### Known limitations (fine for placeholder data, fix in Stage 2)
+- The stipend filter compares raw numbers across currencies. The mock mixes INR and EUR.
+- The keyword field sends a request on each keystroke. The real API needs a debounce.
+- Job and company IDs in the mock are hand-written; links are fictional.
+
+### Still required in this session
+- Browser check: filters update the URL and the list, pagination, bookmark toggles and survives reload, job and company detail pages, search on Companies, empty and loading states.
+
+### Still required for the stage
+- Dashboard, Pipeline, Outreach, Resumes, Profile, Settings (1.4).
+
+### Your action items
+- Browser check as above.
+- **Your part:** review `client/src/features/jobs/filters.ts` (the URL-to-filters functions) and `filters.test.ts`. Try to break `parseJobFilters` with odd inputs (e.g. `?page=1e3`, `?stipend=1.5`) and tell me what you find.
+- Decide whether the Jobs and Companies filter layout feels right at phone width.
+
+### Code to read
+- `client/src/features/jobs/filters.ts` — `parseJobFilters` and `toJobSearchParams`; the only logic the URL depends on.
+- `client/src/features/jobs/api.ts` — `matchesFilters` (the filter rules) and `useToggleBookmark` (optimistic update pattern: `onMutate`, `onError`, `onSettled`).
+- `client/src/features/jobs/JobFilterBar.tsx` — controls write to the URL; no local filter state.
+- `client/src/features/jobs/JobCard.tsx` — reused on the company page.
+- `client/src/pages/jobs/JobsPage.tsx` — the loading, error, empty, and list branches.
+
+### Questions / decisions needed
+- Confirm the stipend bands (₹10k–₹40k) in the filter; they are placeholders.
+
+## Session 1.4 — Outreach, pipeline, dashboard, resumes, profile, settings
+
+Status: DONE (build, lint and 19 unit tests pass; browser check pending). This completes Stage 1.
+
+### Done
+- **Pipeline** (`pages/pipeline/PipelinePage.tsx`): Kanban board with ten columns (`features/pipeline/PipelineBoard.tsx`). Cards drag between columns, and each card has a status select for keyboard and screen-reader users. Table view (`PipelineTable.tsx`) with search, status filter, follow-up-due filter, and sortable headers (`aria-sort`). The view is kept in the URL (`?view=table`). Moves are optimistic and roll back on failure (`features/pipeline/api.ts`).
+- **Outreach** (`pages/outreach/OutreachPage.tsx`): draft list, a draft editor (`features/outreach/DraftEditor.tsx`) with subject, style, body, save-when-changed, a send confirmation dialog for email, copy and "mark as sent" for LinkedIn DMs, a warning for failed sends, and a per-company history. Regenerate is shown but disabled until Stage 3.2.
+- **Dashboard** (`pages/dashboard/DashboardPage.tsx`): five stat cards, emails per week (8 weeks), pipeline funnel, recent activity, follow-ups due, and upcoming interviews. Numbers come from `buildDashboard()` in `features/dashboard/api.ts`.
+- **Resumes** (`pages/resumes/ResumesPage.tsx`): upload drop area (disabled until Stage 2.3), version list with a primary badge, "Set as primary", and an editor (`features/resumes/ResumeEditor.tsx`) with a projects field array (add and remove).
+- **Profile** (`pages/profile/ProfilePage.tsx`): form with React Hook Form and Zod (`features/profile/schema.ts`).
+- **Settings** (`pages/settings/SettingsPage.tsx`): Gmail card (disabled until Stage 3.1), account placeholder, and a theme selector wired to the real theme provider.
+- Shared pieces: `features/pipeline/rules.ts` (the follow-up rule), `features/outreach/labels.ts`, `utils/dates.ts`, `utils/lists.ts`.
+- Placeholder pages removed: `pages/placeholders.tsx` and `components/layout/PagePlaceholder.tsx`.
+- Added to the project: React Hook Form, Zod, and @hookform/resolvers (all on the approved list).
+
+### Verified
+- `npm run build` passes (strict TypeScript).
+- `npx oxlint` exits 0.
+- `npm test`: 19 tests pass. New: `features/profile/schema.test.ts` (Zod transforms and limits) and `features/dashboard/api.test.ts` (follow-up counts, weekly buckets, interviews).
+- Not yet checked in a browser.
+
+### Known limitations (placeholder behaviour)
+- Mock mutations change in-memory data only. A reload restores the original placeholder data.
+- "Send email" does not send anything. Stage 3.3 connects it to Gmail.
+- Dates use UTC for "today" and week boundaries. Local-time handling comes with real data.
+
+### Still required in this session
+- Browser check of every page in both themes, at desktop and 360 px width. Focus on the Kanban drag, the table sort, the outreach send dialog, and the resume projects form.
+
+### Still required for Stage 2
+- Replace every `features/*/api.ts` body and delete `client/src/mock/`.
+- Stage 2 adds the route guard and wires the Google sign-in button.
+
+### Your action items
+- Browser check of all pages (desktop and phone width) and both themes.
+- **Your part:** review `client/src/features/profile/schema.ts`. Try entries it should reject (an extra comma, 'Backend,,fullstack', a six-role list, a stipend of 1e5) and tell me anything that slips through or gets a confusing message.
+- Check the Kanban: drag a card to another column, then use the select on a card. Tell me which one you prefer.
+
+### Code to read
+- `client/src/pages/pipeline/PipelinePage.tsx` and `features/pipeline/PipelineBoard.tsx`: drag and drop (`onDragStart`, `onDragOver`, `onDrop`) and the keyboard alternative.
+- `client/src/features/pipeline/api.ts` (`useMoveEntry`): the optimistic update and rollback pattern, the same as the bookmark toggle from Session 1.3.
+- `client/src/features/resumes/ResumeEditor.tsx` (`useFieldArray`): add and remove project rows.
+- `client/src/features/profile/schema.ts`: `z.input` versus `z.output` (strings in the form, numbers and arrays when saved).
+- `client/src/features/dashboard/api.ts` (`buildDashboard`): how every dashboard number is derived. Stage 4.3 moves this to SQL.
+
+### Questions / decisions needed
+- Confirm the palette and typography are acceptable before Stage 2 starts (they can be changed later).

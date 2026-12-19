@@ -2,19 +2,17 @@ import { createBrowserRouter } from 'react-router'
 import { AppShell } from './AppShell'
 import { LoginPage } from '../pages/LoginPage'
 import { DesignPage } from '../pages/DesignPage'
+import { DashboardPage } from '../pages/dashboard/DashboardPage'
+import { PipelinePage } from '../pages/pipeline/PipelinePage'
+import { OutreachPage } from '../pages/outreach/OutreachPage'
+import { ResumesPage } from '../pages/resumes/ResumesPage'
+import { ProfilePage } from '../pages/profile/ProfilePage'
+import { SettingsPage } from '../pages/settings/SettingsPage'
 import { NotFoundPage, RouteErrorPage } from '../pages/ErrorPages'
-import {
-  CompaniesPage,
-  CompanyDetailPage,
-  DashboardPage,
-  JobDetailPage,
-  JobsPage,
-  OutreachPage,
-  PipelinePage,
-  ProfilePage,
-  ResumesPage,
-  SettingsPage,
-} from '../pages/placeholders'
+import { CompaniesPage } from '../pages/companies/CompaniesPage'
+import { CompanyDetailPage } from '../pages/companies/CompanyDetailPage'
+import { JobDetailPage } from '../pages/jobs/JobDetailPage'
+import { JobsPage } from '../pages/jobs/JobsPage'
 
 /**
  * All routes. Pages inside AppShell get the sidebar and top bar.

@@ -21,6 +21,11 @@ const paths = {
   moon: ['M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z'],
   search: ['M11 4a7 7 0 100 14 7 7 0 000-14z', 'M21 21l-4.3-4.3'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
+  bookmark: ['M6 3h12v18l-6-4-6 4z'],
+  external: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5'],
+  arrowLeft: ['M19 12H5', 'M11 6l-6 6 6 6'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  mapPin: ['M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z', 'M12 12a2 2 0 100-4 2 2 0 000 4z'],
 } as const
 
 export type IconName = keyof typeof paths
