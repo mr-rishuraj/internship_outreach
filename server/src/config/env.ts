@@ -8,12 +8,32 @@ const postgresUrl = z
   .string()
   .refine((value) => /^postgres(ql)?:\/\//.test(value), 'must start with postgresql://')
 
+/** "a@x.com, b@y.com" -> ["a@x.com", "b@y.com"], lower-cased. */
+const emailList = z
+  .string()
+  .default('')
+  .transform((value) =>
+    value
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
+  )
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: postgresUrl,
   FRONTEND_ORIGIN: z.url().default('http://localhost:5173'),
+
+  // Google sign-in. Optional until the OAuth client is created (see docs/GOOGLE_OAUTH_SETUP.md).
+  // Without them the login endpoint answers 503 and the rest of the app still runs.
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_REDIRECT_URI: z.url().optional(),
+
+  /** Only these Google accounts may sign in. Comma-separated. */
+  ALLOWED_EMAILS: emailList,
 })
 
 export type Env = z.infer<typeof envSchema>

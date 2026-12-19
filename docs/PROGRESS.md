@@ -9,7 +9,7 @@ Overview of every session. Detailed reports are appended below the table after e
 | 1.3 | Core pages with placeholder data | DONE (browser check pending) |
 | 1.4 | Outreach, pipeline, dashboard, resumes, profile, settings UI | DONE (browser check pending) |
 | 2.1 | Server foundation | DONE |
-| 2.2 | Authentication | Not started |
+| 2.2 | Authentication | DONE in code (live Google test pending credentials) |
 | 2.3 | Profile and resumes | Not started |
 | 2.4 | Companies and contacts | Not started |
 | 2.5 | Jobs, bookmarks, CSV import, matching | Not started |
@@ -264,3 +264,50 @@ Status: DONE (16 server tests, type check, lint, build and a live server check a
 
 ### Questions / decisions needed
 - None blocking. Stage 2.2 needs the Google OAuth client ID and secret in `server/.env` (never pasted in chat).
+
+## Session 2.2 — Authentication
+
+Status: DONE in code, 44 server tests and frontend checks pass. The live sign-in with Google is pending the OAuth credentials (see `docs/GOOGLE_OAUTH_SETUP.md`).
+
+### Done
+- Database: first migration (`init_auth`) creates `User` and `Session`. Sessions store only a SHA-256 hash of the cookie token.
+- Google sign-in (authorization code flow with PKCE, identity scopes only): `server/src/integrations/google/oauth.ts`. The ID token is verified (signature, audience, expiry) before anything is trusted.
+- Sign-in rules in `server/src/modules/auth/auth.service.ts`:
+  - Only emails in `ALLOWED_EMAILS` may sign in.
+  - Unverified Google emails are refused.
+  - One user record per Google account, updated on each sign-in.
+  - Sessions last 14 days and can be revoked on sign-out.
+- Endpoints: `GET /api/v1/auth/google/login`, `GET /api/v1/auth/google/callback`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`.
+- Cookies: session cookie `sid` (HttpOnly, SameSite=Lax, Secure in production). The OAuth state cookie is single-use and lasts 10 minutes.
+- Origin check on every state-changing API request (second CSRF layer).
+- Frontend: route guard (`client/src/app/RequireAuth.tsx`) protects every page inside the app. The login page shows friendly messages for each failure. Settings shows the signed-in user and a working sign-out, which clears the cached data.
+- Google sign-in not configured yet: login answers 503 and the rest of the app still runs.
+
+### Decision
+- A failed sign-in (not allowed, cancelled, expired) redirects to `/login?error=…` instead of returning a 403. A browser cannot show a JSON error from a redirect, so the login page shows the message.
+
+### Verified
+- `npx vitest run` in `server/`: 44 pass. Includes the sign-in rules against the real test database, the full login → callback → me → logout flow (with a fake Google), the state-mismatch case, the non-allowed case, origin refusal, and PKCE against the RFC 7636 test vector.
+- Type checks, builds and lint pass for server and client. Frontend tests pass.
+- Live (no credentials yet): `/api/v1/auth/me` answers 401, `/google/login` answers 503, and both work through the frontend proxy.
+
+### Still required in this session
+- Live sign-in with your Google account (needs the credentials).
+- Browser check of the guard: signed out, you are sent to `/login`; signed in, you can open every page; sign-out returns you to `/login`.
+
+### Your action items
+- Create the Google OAuth client and fill in `server/.env`. Follow `docs/GOOGLE_OAUTH_SETUP.md`. Keep the client secret out of chat.
+- Restart the server after editing `.env`.
+- Test a sign-in with your account. Tell me the result, including any error message you see.
+- Review `server/src/modules/auth/auth.service.ts`. It holds the sign-in rules and session handling, and it is the part worth reading closely.
+
+### Code to read
+- `server/src/modules/auth/auth.service.ts`: sign-in rules and session handling.
+- `server/src/modules/auth/auth.controller.ts`: the four endpoints and why failures redirect.
+- `server/src/integrations/google/oauth.ts`: the Google call, with PKCE and ID-token checks.
+- `server/src/middleware/originCheck.ts` and `server/src/modules/auth/auth.middleware.ts`: the two access checks.
+- `client/src/app/RequireAuth.tsx`: the route guard.
+- `server/prisma/migrations/`: the first migration, in plain SQL.
+
+### Still required for the stage
+- 2.3 profile and resumes (needs the Gemini key and storage decision).

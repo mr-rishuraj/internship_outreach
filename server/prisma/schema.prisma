@@ -1,6 +1,5 @@
-// Prisma schema. Models are added per stage:
-//   Session 2.2 adds User and Session.
-// Migrations are created with `npm run db:migrate` (never edit an applied migration).
+// Prisma schema. Each stage adds its models here.
+// Migrations: `npm run db:migrate` (new migration). Never edit a migration that was applied.
 
 generator client {
   provider = "prisma-client"
@@ -9,4 +8,34 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+/// A person who can sign in. Single-owner app today, but every row is still owned by a user.
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Google's stable account ID (the "sub" claim). Email can change; this cannot.
+  googleSub String   @unique
+  /// Stored lower-cased.
+  email     String   @unique
+  name      String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions Session[]
+}
+
+/// A signed-in browser. Only a SHA-256 hash of the cookie token is stored.
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }

@@ -1,9 +1,14 @@
+import { useNavigate } from 'react-router'
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, Select } from '../../components/ui'
 import { useTheme } from '../../app/useTheme'
 import type { ThemePreference } from '../../app/ThemeContext'
+import { useCurrentUser, useSignOut } from '../../features/auth/api'
 
 export function SettingsPage() {
   const { preference, setPreference } = useTheme()
+  const { data: user } = useCurrentUser()
+  const signOut = useSignOut()
+  const navigate = useNavigate()
 
   return (
     <div className="flex flex-col gap-6">
@@ -17,8 +22,18 @@ export function SettingsPage() {
           <CardTitle>Account</CardTitle>
         </CardHeader>
         <CardBody className="flex flex-col gap-3 text-sm">
-          <p className="text-text-muted">Sign-in with Google is added in Session 2.2. Until then the app has no account to show.</p>
-          <Button variant="secondary" disabled className="w-fit">Sign out</Button>
+          <p>
+            Signed in as <span className="font-medium">{user?.name ?? user?.email ?? 'unknown'}</span>
+            {user?.name && user.email ? <span className="text-text-muted"> ({user.email})</span> : null}
+          </p>
+          <Button
+            variant="secondary"
+            className="w-fit"
+            disabled={signOut.isPending}
+            onClick={() => signOut.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) })}
+          >
+            {signOut.isPending ? 'Signing out…' : 'Sign out'}
+          </Button>
         </CardBody>
       </Card>
 

@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import request from 'supertest'
-import pino from 'pino'
-import { createApp } from './app.js'
+import { buildTestApp, FRONTEND } from './test/testApp.js'
 
-const logger = pino({ level: 'silent' })
-const app = createApp({ logger })
+const { app, db } = buildTestApp()
+afterAll(async () => {
+  await db.$disconnect()
+})
 
 describe('GET /api/v1/health', () => {
   it('returns the success envelope with a request ID', async () => {
@@ -40,6 +41,7 @@ describe('error responses', () => {
   it('returns INVALID_JSON for a malformed request body', async () => {
     const response = await request(app)
       .post('/api/v1/health')
+      .set('Origin', FRONTEND)
       .set('Content-Type', 'application/json')
       .send('{"broken":')
 
@@ -50,6 +52,7 @@ describe('error responses', () => {
   it('returns PAYLOAD_TOO_LARGE when the body exceeds the limit', async () => {
     const response = await request(app)
       .post('/api/v1/health')
+      .set('Origin', FRONTEND)
       .set('Content-Type', 'application/json')
       .send(JSON.stringify({ text: 'x'.repeat(200_000) }))
 

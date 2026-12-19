@@ -56,3 +56,10 @@ export class ExternalServiceError extends AppError {
     super(502, 'EXTERNAL_SERVICE_ERROR', message)
   }
 }
+
+/** A feature is switched off or not configured yet. Tells the client to try later. */
+export class ServiceUnavailableError extends AppError {
+  constructor(message = 'This feature is not available yet.') {
+    super(503, 'SERVICE_UNAVAILABLE', message)
+  }
+}
