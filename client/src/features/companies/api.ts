@@ -1,11 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../lib/api'
-import { MOCK_JOBS } from '../../mock/jobs'
-import { delay } from '../../mock/delay'
 import type { Company, CompanyStage, Contact, Job, Note } from '../../types/domain'
 
-// Companies, contacts and notes (docs/API.md §9) are real. Open roles still come from
-// placeholder data until Session 2.5 (jobs), at which point fetchCompanyJobs changes too.
+// Companies, contacts, notes (docs/API.md §9) and open roles (§7) are real.
 
 export const companyKeys = {
   all: ['companies'] as const,
@@ -60,9 +57,8 @@ export function fetchNotes(companyId: string): Promise<Note[]> {
 }
 
 export async function fetchCompanyJobs(companyId: string): Promise<Job[]> {
-  // Placeholder until Session 2.5 (jobs).
-  await delay(200)
-  return MOCK_JOBS.filter((job) => job.company.id === companyId && job.status !== 'CLOSED')
+  const page = await apiRequest<{ items: Job[] }>(`/api/v1/jobs?companyId=${companyId}&status=ACTIVE&pageSize=50`)
+  return page.items
 }
 
 export function createCompany(input: CompanyInput): Promise<Company> {

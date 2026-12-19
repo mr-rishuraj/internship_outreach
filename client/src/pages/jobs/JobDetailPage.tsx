@@ -3,6 +3,7 @@ import { Badge, Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Skele
 import { Icon } from '../../components/icons/Icon'
 import { BookmarkButton } from '../../features/jobs/BookmarkButton'
 import { useJob } from '../../features/jobs/api'
+import { MatchPanel } from '../../features/matching/MatchPanel'
 import { employmentLabel, formatDate, formatExperience, formatStipend, remoteLabel } from '../../utils/format'
 
 export function JobDetailPage() {
@@ -84,9 +85,7 @@ export function JobDetailPage() {
               <CardTitle>Match score</CardTitle>
             </CardHeader>
             <CardBody>
-              <p className="text-sm text-text-muted">
-                How well your resume fits this role will appear here. It is built in Stage 2.5.
-              </p>
+              <MatchPanel jobId={job.id} />
             </CardBody>
           </Card>
         </div>

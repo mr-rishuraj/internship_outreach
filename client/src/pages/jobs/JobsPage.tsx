@@ -5,6 +5,7 @@ import { JobCard } from '../../features/jobs/JobCard'
 import { JobFilterBar } from '../../features/jobs/JobFilterBar'
 import { DEFAULT_JOB_FILTERS, parseJobFilters, toJobSearchParams } from '../../features/jobs/filters'
 import { useJobs } from '../../features/jobs/api'
+import { ImportJobsCard } from '../../features/jobs/ImportJobsCard'
 import { useSetSearchParams } from '../../features/jobs/useSetSearchParams'
 
 export function JobsPage() {
@@ -21,6 +22,8 @@ export function JobsPage() {
           {data ? `${data.total} internship${data.total === 1 ? '' : 's'} match your filters` : 'Loading listings…'}
         </p>
       </header>
+
+      <ImportJobsCard />
 
       <JobFilterBar filters={filters} />
 

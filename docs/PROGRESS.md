@@ -12,7 +12,7 @@ Overview of every session. Detailed reports are appended below the table after e
 | 2.2 | Authentication | DONE in code (live Google test pending credentials) |
 | 2.3 | Profile and resumes | DONE in code (AI extraction waits for a Gemini key; Supabase storage deferred) |
 | 2.4 | Companies and contacts | DONE (open roles still placeholder until 2.5) |
-| 2.5 | Jobs, bookmarks, CSV import, matching | Not started |
+| 2.5 | Jobs, bookmarks, CSV import, matching | DONE (experience rule and hand-labelled check still to review) |
 | 3.1 | Gmail connection | Not started |
 | 3.2 | Templates and AI draft generation | Not started |
 | 3.3 | Sending email | Not started |
@@ -396,3 +396,45 @@ Status: DONE, except open-role counts and company job lists (they wait for jobs 
 
 ### Still required for the stage
 - 2.5 Jobs, bookmarks, CSV import, matching (no external keys needed).
+
+## Session 2.5 — Jobs, bookmarks, CSV import, matching
+
+Status: DONE, with two review items that were your part in the plan.
+
+### Done
+- Tables: `JobSource`, `JobPosting`, `JobSkill` (weight 1–3), `Bookmark`, `MatchResult` (saved scores), `IngestionRun` (table only, no adapters yet).
+- Jobs API: list with filters (`q`, `location`, `remoteType`, `roleType`, `stipendMin`, `skill`, `status`, `companyId`, `bookmarked`) and page numbers; create, read, edit, delete; bookmark PUT/DELETE.
+- CSV import with per-row errors (line numbers), dry run (`?dryRun=true`), and no duplicates on re-import. Re-importing updates the existing jobs.
+- Duplicate key: company + title + location + apply link (`server/src/modules/jobs/dedupe.ts`). Creating a duplicate job gives 409 with the existing ID.
+- Match score `weighted-v1`: skills 50%, role 20%, experience 15%, location 15%. Each score has a breakdown and a plain explanation. Scores are saved and reused until the job, resume or profile changes.
+- Endpoints: `GET /jobs/:id/match?resumeId=`, `GET /matching/recommendations?resumeId=&limit=`.
+- Frontend: Jobs list, job detail, company open roles use the real API. The match panel on the job page shows the score for your primary resume. The Jobs page has a CSV import card with "Check file" and "Import".
+
+### Decisions (different from the plan)
+- Jobs are owned by each user, like companies. A shared catalogue would need shared companies first.
+- Lists use page numbers (the Jobs page already did). Cursor paging can come later if needed.
+- Deleting a job is allowed. Blocking deletion while pipeline entries exist comes with Stage 4.
+- A "recompute" endpoint is not built. Scores refresh automatically when their inputs change.
+- Adding a job by hand takes only a company ID (no inline company creation yet).
+
+### Verified
+- Server: 118 tests pass. Includes duplicates, ownership, filters, paging, bookmarks, CSV rules (missing columns, dry run, bad rows, quoted cells, no duplicates on re-import), score breakdown and caching, and recommendations. A 500-job filtered list is asserted under 500 ms in the test.
+- Live: dry run, real import, re-import (no duplicates), list, and bookmark all behaved as designed.
+- Frontend: build, lint and 19 tests pass.
+- Not verified live: the match score in the browser (needs a resume in your account).
+
+### Your part (review items)
+- `experienceFit` in `server/src/modules/matching/scorer.ts` is a placeholder: 1 year or less is 1.0, 2 years is 0.6, more is 0.3. Profiles don't store your own experience yet. Please decide the real rule.
+- The hand-labelled check: label about 10 jobs yourself (fit: yes/no) and compare them with the scores.
+- Review `normalizeDedupeKey` in `server/src/modules/jobs/dedupe.ts`.
+
+### Code to read
+- `server/src/modules/matching/scorer.ts`: the score, one pure function, easy to test.
+- `server/src/modules/jobs/jobs.import.ts`: CSV rules and the import summary.
+- `server/src/modules/jobs/jobs.service.ts`: list filters (`jobWhere`), duplicates, bookmarks.
+- `server/src/modules/matching/matching.service.ts`: how saved scores are reused.
+- `server/prisma/schema.prisma` (Jobs section) and the Jobs migration.
+
+### Still required for the stage
+- Browser check of Jobs, the CSV import, bookmarks and the match panel.
+- Stage 2 is complete once that check passes. Then the mock folder can be removed from the jobs and companies features (pipeline, dashboard and outreach still use it until Stages 3–4).

@@ -1,12 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MOCK_JOBS } from '../../mock/jobs'
-import { delay } from '../../mock/delay'
-import { readBookmarkedIds, writeBookmarked } from '../../mock/store'
+import { ApiError, apiRequest } from '../../lib/api'
 import type { Job } from '../../types/domain'
 import type { JobFilters } from './filters'
 
-// PLACEHOLDER API. Same function names and return shapes the real API will use.
-// Stage 2 replaces the bodies with fetch() calls to /api/v1/jobs.
+// Jobs (docs/API.md §7), real API. The list uses page numbers, as the Jobs page does.
 
 export const PAGE_SIZE = 8
 
@@ -25,58 +22,31 @@ export const jobKeys = {
   detail: (id: string) => ['jobs', 'detail', id] as const,
 }
 
-function withBookmarks(jobs: Job[]): Job[] {
-  const bookmarked = readBookmarkedIds()
-  return jobs.map((job) => ({ ...job, bookmarked: bookmarked.has(job.id) }))
+/** Builds the query string for the list from the filters in the URL. */
+export function jobQuery(filters: JobFilters, extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams({ page: String(filters.page), pageSize: String(PAGE_SIZE), ...extra })
+  if (filters.q) params.set('q', filters.q)
+  if (filters.location) params.set('location', filters.location)
+  if (filters.remoteType !== 'ANY') params.set('remoteType', filters.remoteType)
+  if (filters.roleType !== 'ANY') params.set('roleType', filters.roleType)
+  if (filters.stipendMin !== null) params.set('stipendMin', String(filters.stipendMin))
+  if (filters.skill) params.set('skill', filters.skill)
+  return params.toString()
 }
 
-function matchesFilters(job: Job, filters: JobFilters): boolean {
-  if (filters.q) {
-    const haystack = `${job.title} ${job.company.name}`.toLowerCase()
-    if (!haystack.includes(filters.q.toLowerCase())) return false
-  }
-  if (filters.location && !job.location.toLowerCase().includes(filters.location.toLowerCase())) return false
-  if (filters.remoteType !== 'ANY' && job.remoteType !== filters.remoteType) return false
-  if (filters.roleType !== 'ANY' && job.roleType !== filters.roleType) return false
-  if (filters.stipendMin !== null) {
-    const top = job.stipendMax ?? job.stipendMin
-    if (top === null || top < filters.stipendMin) return false
-  }
-  if (filters.skill) {
-    const wanted = filters.skill.toLowerCase()
-    if (!job.skills.some((skill) => skill.toLowerCase() === wanted)) return false
-  }
-  return true
+export function fetchJobs(filters: JobFilters): Promise<JobPage> {
+  return apiRequest<JobPage>(`/api/v1/jobs?${jobQuery(filters)}`)
 }
 
-export async function fetchJobs(filters: JobFilters): Promise<JobPage> {
-  await delay()
-  const matching = withBookmarks(MOCK_JOBS)
-    .filter((job) => matchesFilters(job, filters))
-    .sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt))
-
-  const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE))
-  const page = Math.min(filters.page, pageCount)
-  const start = (page - 1) * PAGE_SIZE
-
-  return {
-    items: matching.slice(start, start + PAGE_SIZE),
-    total: matching.length,
-    page,
-    pageSize: PAGE_SIZE,
-    pageCount,
-  }
-}
-
-export async function fetchJob(id: string): Promise<Job | null> {
-  await delay()
-  const job = withBookmarks(MOCK_JOBS).find((item) => item.id === id)
-  return job ?? null
+export function fetchJob(id: string): Promise<Job | null> {
+  return apiRequest<Job>(`/api/v1/jobs/${id}`).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  })
 }
 
 export async function setJobBookmark(id: string, bookmarked: boolean): Promise<void> {
-  await delay(200)
-  writeBookmarked(id, bookmarked)
+  await apiRequest<Job>(`/api/v1/jobs/${id}/bookmark`, { method: bookmarked ? 'PUT' : 'DELETE' })
 }
 
 export function useJobs(filters: JobFilters) {

@@ -7,6 +7,7 @@ import type { ResumeExtractor } from '../integrations/gemini/resumeExtractor.js'
 import { createProfileRouter } from '../modules/profile/profile.module.js'
 import { createResumesRouter } from '../modules/resumes/resumes.module.js'
 import { createCompaniesRouters } from '../modules/companies/companies.module.js'
+import { createJobsRouters } from '../modules/jobs/jobs.module.js'
 
 /**
  * All API routes, mounted under /api/v1 by app.ts. Add each new module here.
@@ -25,6 +26,9 @@ export function createApiRouter(deps: {
   router.use('/companies', companies.companies)
   router.use('/contacts', companies.contacts)
   router.use('/notes', companies.notes)
+  const jobs = createJobsRouters({ db: deps.db, auth: deps.auth })
+  router.use('/jobs', jobs.jobs)
+  router.use('/matching', jobs.matching)
   router.use(
     '/resumes',
     createResumesRouter({ db: deps.db, auth: deps.auth, uploadDir: deps.env.UPLOAD_DIR, extractor: deps.extractor }),
