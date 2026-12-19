@@ -16,3 +16,5 @@ coverage/
 
 # Generated Prisma client (rebuilt by `npm install` via postinstall)
 server/src/generated/
+# Local resume uploads (development file storage)
+server/uploads/

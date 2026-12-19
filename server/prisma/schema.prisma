@@ -23,6 +23,8 @@ model User {
   updatedAt DateTime @updatedAt
 
   sessions Session[]
+  profile  Profile?
+  resumes  Resume[]
 }
 
 /// A signed-in browser. Only a SHA-256 hash of the cookie token is stored.
@@ -38,4 +40,90 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// The editable self: one per user. Preferences used by job matching and outreach.
+model Profile {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @unique @db.Uuid
+  headline            String   @default("")
+  location            String   @default("")
+  preferredRoleTypes  String[] @default([])
+  remotePreference    String   @default("UNKNOWN")
+  minStipendMonthly   Int?
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum ParseStatus {
+  /// Uploaded, text extraction not finished yet.
+  PENDING
+  /// Text and AI extraction both finished.
+  PARSED
+  /// Could not read the file (no text, or a broken PDF). Fill the sections in by hand.
+  FAILED
+  /// File stored and text read, but AI extraction is off (no Gemini key). Fill in by hand.
+  SKIPPED
+}
+
+/// One uploaded resume version. The PDF lives in file storage; `storageKey` points to it.
+model Resume {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @db.Uuid
+  label       String
+  fileName    String
+  storageKey  String      @unique
+  fileSize    Int
+  rawText     String      @default("")
+  parseStatus ParseStatus @default(PENDING)
+  parseError  String?
+  isPrimary   Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills   ResumeSkill[]
+  projects ResumeProject[]
+
+  /// "At most one primary resume per user" is a partial unique index. Prisma cannot
+  /// express it, so it is added by hand in the migration (see migration.sql).
+  @@index([userId])
+}
+
+/// A skill name, shared across users. Created the first time anyone uses it.
+model Skill {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Lower-cased name, so "React" and "react" are the same skill.
+  key       String   @unique
+  name      String
+  createdAt DateTime @default(now())
+
+  resumes ResumeSkill[]
+}
+
+model ResumeSkill {
+  resumeId String @db.Uuid
+  skillId  String @db.Uuid
+  /// Who added it: the AI extraction or the user.
+  source   String @default("MANUAL")
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  skill  Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([resumeId, skillId])
+}
+
+model ResumeProject {
+  id           String   @id @default(uuid()) @db.Uuid
+  resumeId     String   @db.Uuid
+  name         String
+  description  String   @default("")
+  url          String   @default("")
+  technologies String[] @default([])
+  sortOrder    Int      @default(0)
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId])
 }

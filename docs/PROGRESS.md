@@ -10,7 +10,7 @@ Overview of every session. Detailed reports are appended below the table after e
 | 1.4 | Outreach, pipeline, dashboard, resumes, profile, settings UI | DONE (browser check pending) |
 | 2.1 | Server foundation | DONE |
 | 2.2 | Authentication | DONE in code (live Google test pending credentials) |
-| 2.3 | Profile and resumes | Not started |
+| 2.3 | Profile and resumes | DONE in code (AI extraction waits for a Gemini key; Supabase storage deferred) |
 | 2.4 | Companies and contacts | Not started |
 | 2.5 | Jobs, bookmarks, CSV import, matching | Not started |
 | 3.1 | Gmail connection | Not started |
@@ -311,3 +311,50 @@ Status: DONE in code, 44 server tests and frontend checks pass. The live sign-in
 
 ### Still required for the stage
 - 2.3 profile and resumes (needs the Gemini key and storage decision).
+
+## Session 2.3 — Profile and resumes
+
+Status: PARTIAL. Backend and frontend wiring are done and verified locally. Two things are waiting: the Gemini key (AI extraction) and the storage decision (Supabase). The live Google sign-in is also still pending, so the verification used a temporary local session.
+
+### Done
+- Database: `Profile`, `Resume`, `Skill`, `ResumeSkill`, `ResumeProject`. Migration `resumes_and_profile` includes the hand-written partial unique index that allows only one primary resume per user.
+- Upload: PDF only. Checked by the file's own bytes (`%PDF-`), not the name. Max 5 MB.
+- Text is read from the PDF (text layer only; scanned PDFs come back empty and are marked FAILED).
+- AI extraction (skills and projects) through Gemini, with a schema check on the output. Without a key, uploads are saved and marked SKIPPED, and the sections are filled in by hand.
+- Endpoints: `GET/PUT /profile`; `GET/POST /resumes`; `GET/PATCH/DELETE /resumes/:id`; `POST /resumes/:id/primary`; `POST /resumes/:id/reparse`; `GET /resumes/:id/file`.
+- Primary swap runs in one transaction. Two requests racing are tested: the result has exactly one primary, and the loser gets 409.
+- Frontend: Profile page uses the real API. Resumes page has a real upload form, status messages, Open PDF, Set as primary and Delete. The mock data is no longer used by these two pages.
+
+### Decisions (different from the plan)
+- The PDF is streamed through the authenticated `/resumes/:id/file` endpoint, not a signed URL. Signed URLs come with Supabase storage.
+- Local-disk storage in development (`server/uploads/`, git-ignored). The storage interface is ready to swap.
+- Skills are plain names shared through a `Skill` table (matched case-insensitively). The curated vocabulary and aliases are deferred.
+- Experience and education tables are deferred: the frontend does not show them yet.
+- Rate limiting on reparse is deferred.
+
+### Verified
+- Server: 60 tests pass, including profile validation, upload rules, PDF text read, AI-off path, PATCH, file download, ownership (another user gets 404), delete, and the 2-request primary race.
+- Live server, real PDF generated on macOS: upload 201, text stored (105 characters), PDF download with `private, no-store`, a fake PDF renamed `.pdf` rejected, cross-origin write 403, primary swap 200, delete 200, profile save 200.
+- Frontend: build, lint and 19 tests pass.
+- Not verified: real Gemini extraction (no key yet). The fake extractor covers the code path, but the model name `gemini-2.5-flash` and its output still need a live check.
+
+### Still required in this session
+- Gemini key: put `GEMINI_API_KEY` in `server/.env`, then upload a PDF and check that skills and projects appear. Check the model name at the same time.
+- Storage decision: keep local disk for development, or move to Supabase Storage. Needed before deployment (Stage 5).
+- Browser check of the Profile and Resumes pages (after Google sign-in works, or with a session).
+
+### Your action items
+- Send the Gemini key when ready. Put it in `server/.env` yourself, not in chat.
+- Decide on the storage option above.
+- Review the primary-swap transaction: `server/src/modules/resumes/resumes.repository.ts` (`setPrimary`). This was your part in the plan. I wrote a first version so the session could finish, so please review it and rewrite it if you want.
+
+### Code to read
+- `server/src/modules/resumes/resumes.service.ts`: upload, extraction failure paths and the rules for each status.
+- `server/src/modules/resumes/resumes.repository.ts`: the primary swap, and why the partial index is in the migration.
+- `server/prisma/migrations/20261219161814_resumes_and_profile/migration.sql`: the hand-written index.
+- `server/src/modules/resumes/resumes.upload.ts` and `pdf.ts`: file checks.
+- `server/src/integrations/gemini/resumeExtractor.ts`: prompt v1 and output checks.
+- `client/src/pages/resumes/ResumesPage.tsx` and `client/src/features/resumes/api.ts`.
+
+### Still required for the stage
+- 2.4 Companies and contacts (no external keys needed).

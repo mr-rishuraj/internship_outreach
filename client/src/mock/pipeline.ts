@@ -63,7 +63,7 @@ export const MOCK_ACTIVITY: ActivityEntry[] = [
 
 export const MOCK_RESUMES: Resume[] = [
   {
-    id: 'rs-1', label: 'Backend 2026', fileName: 'resume-backend.pdf', isPrimary: true,
+    id: 'rs-1', label: 'Backend 2026', fileName: 'resume-backend.pdf', isPrimary: true, parseStatus: 'PARSED', parseError: null,
     skills: ['Go', 'PostgreSQL', 'Docker', 'TypeScript'],
     projects: [
       { name: 'Rate limiter service', description: 'Token-bucket limiter with Redis, load-tested to 5k requests per second.', technologies: ['Go', 'Redis'], url: 'https://github.com/example/rate-limiter' },
@@ -72,7 +72,7 @@ export const MOCK_RESUMES: Resume[] = [
     updatedAt: '2026-12-13T18:00:00.000Z',
   },
   {
-    id: 'rs-2', label: 'Full-stack 2026', fileName: 'resume-fullstack.pdf', isPrimary: false,
+    id: 'rs-2', label: 'Full-stack 2026', fileName: 'resume-fullstack.pdf', isPrimary: false, parseStatus: 'PARSED', parseError: null,
     skills: ['React', 'TypeScript', 'Node.js', 'CSS'],
     projects: [
       { name: 'Offline notes app', description: 'Offline-first notes with conflict-free sync.', technologies: ['React', 'IndexedDB'], url: '' },

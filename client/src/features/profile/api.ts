@@ -1,20 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MOCK_PROFILE } from '../../mock/pipeline'
-import { delay } from '../../mock/delay'
+import { apiRequest } from '../../lib/api'
 import type { Profile } from '../../types/domain'
 
-// PLACEHOLDER API (docs/API.md §5). Stage 2.3 replaces these with real requests.
+// Profile (docs/API.md §5). GET and PUT /api/v1/profile.
 
 export const profileKeys = { all: ['profile'] as const }
 
-export async function fetchProfile(): Promise<Profile> {
-  await delay()
-  return { ...MOCK_PROFILE, preferredRoleTypes: [...MOCK_PROFILE.preferredRoleTypes] }
+export function fetchProfile(): Promise<Profile> {
+  return apiRequest<Profile>('/api/v1/profile')
 }
 
 export async function saveProfile(profile: Profile): Promise<void> {
-  await delay(300)
-  Object.assign(MOCK_PROFILE, profile)
+  await apiRequest<Profile>('/api/v1/profile', { method: 'PUT', body: JSON.stringify(profile) })
 }
 
 export function useProfile() {
